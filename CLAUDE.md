@@ -162,4 +162,7 @@ Node 22, PHP 8.2+); port them to `main` when they apply there too.
 - A local Claude instance ("auditor") verifies Panel changes visually
   in a Starterkit demo and produces the README screenshots
   (`.github/screenshot*.png`, ~1300px, light mode, English Panel).
+  It runs on Windows/cmd, where `^` is the escape character: quote
+  version constraints in commands for it (`"phpstan/phpstan:^2"`) or
+  use `2.*` — an unquoted `^2` silently installs 2.0.0.
 - Backlog lives in GitHub issues; capture ideas there, not in chat.
