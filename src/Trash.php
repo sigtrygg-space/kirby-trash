@@ -75,15 +75,21 @@ class Trash
 	{
 	}
 
-	public static function instance(): static
+	/**
+	 * The trash of the current App instance. Always a plain Trash:
+	 * the instance is shared across subclasses, so `static` would
+	 * promise a subclass it cannot guarantee (tests construct their
+	 * subclasses directly)
+	 */
+	public static function instance(): self
 	{
 		$kirby = App::instance();
 
-		if (static::$instance === null || static::$instance->kirby !== $kirby) {
-			static::$instance = new static($kirby);
+		if (self::$instance === null || self::$instance->kirby !== $kirby) {
+			self::$instance = new self($kirby);
 		}
 
-		return static::$instance;
+		return self::$instance;
 	}
 
 	/**
