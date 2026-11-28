@@ -24,6 +24,26 @@ jobs:
 
       - run: vendor/bin/phpunit
 
+  # static analysis against the installed Kirby core (phpstan.neon):
+  # catches changed core signatures that tests can miss when a
+  # fallback path takes over. PHPStan is installed here only, not in
+  # composer.json, so plain `composer install` needs no extra package
+  phpstan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
+      - run: composer install --no-plugins --no-interaction --no-progress
+
+      - run: composer require --dev "phpstan/phpstan:^2" --no-plugins --no-interaction --no-progress
+
+      - run: vendor/bin/phpstan analyse --no-progress --error-format=github
+
   # the committed index.js/index.css must always match a fresh build
   # of the panel sources — a stale build must never reach main or a
   # release, since installs use the committed files as-is
