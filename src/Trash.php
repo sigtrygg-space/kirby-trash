@@ -3,6 +3,7 @@
 namespace SigtryggSpace\KirbyTrash;
 
 use Closure;
+use Exception;
 use Kirby\Cms\App;
 use Kirby\Cms\File;
 use Kirby\Cms\Page;
@@ -1592,12 +1593,19 @@ class Trash
 		}
 
 		$parent = null;
+		$uuid   = $meta['parentUuid'] ?? null;
 
-		if (empty($meta['parentUuid']) === false) {
+		// meta.json is user-editable: anything but a page UUID string
+		// falls back to the id lookup below (Uuid::is() is false for
+		// other schemes and when UUIDs are disabled, Uuid::for() then
+		// returns null). Only Kirby's own exceptions are caught — a
+		// Throwable catch would hide a changed core signature behind
+		// the silent fallback, as it did on the Kirby 6 line in 1.0.1
+		if (is_string($uuid) === true && Uuid::is($uuid, 'page') === true) {
 			try {
-				$model = Uuid::for($meta['parentUuid'])->model();
+				$model  = Uuid::for($uuid)?->model();
 				$parent = $model instanceof Page ? $model : null;
-			} catch (Throwable) {
+			} catch (Exception) {
 				$parent = null;
 			}
 		}
