@@ -19,6 +19,11 @@ English (international Kirby community).
 - `tests/TrashTest.php` — PHPUnit suite (`composer test`)
 - `tests/panel.test.mjs` — renders the committed `index.js` with Vue 3
   and fails on Vue warnings (`npm test`, after `npm run build`)
+- `phpstan.neon` — static analysis against the installed Kirby core,
+  level 5, run by the CI job `phpstan`. PHPStan is not in
+  composer.json (this cloud environment cannot download it); run it
+  locally with `composer require --dev "phpstan/phpstan:^2"` and
+  `vendor/bin/phpstan analyse`, then reset composer.json
 - `translations/en.json`, `de.json` — UI keys under
   `sigtrygg-space.kirby-trash.*`, error keys under
   `error.sigtrygg-space.kirby-trash.*`
