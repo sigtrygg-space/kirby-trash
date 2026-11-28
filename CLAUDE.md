@@ -22,6 +22,9 @@ English (international Kirby community).
 - `src/index.js`, `src/components/*.vue`, `src/styles.css` — Panel
   sources, built with kirbyup into the committed `index.js`/`index.css`
 - `tests/TrashTest.php` — PHPUnit suite (`composer test`)
+- `phpstan.neon` — static analysis against the installed Kirby 5
+  core, level 5, run by the CI job `phpstan` (installed in CI only,
+  not in composer.json; see main's CLAUDE.md for the local call)
 - `translations/en.json`, `de.json` — UI keys under
   `sigtrygg-space.kirby-trash.*`, error keys under
   `error.sigtrygg-space.kirby-trash.*`
