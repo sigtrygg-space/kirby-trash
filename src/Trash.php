@@ -1609,7 +1609,7 @@ class Trash
 		// and the restore silently ignored renamed or moved parents
 		if (is_string($uuid) === true && $uuid !== '') {
 			try {
-				$model  = Uuid::from($uuid, 'page')?->model();
+				$model  = Uuid::for($uuid)?->model();
 				$parent = $model instanceof Page ? $model : null;
 			} catch (Exception) {
 				$parent = null;
