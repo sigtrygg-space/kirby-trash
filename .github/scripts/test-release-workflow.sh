@@ -237,11 +237,20 @@ else
 	no "unexpected gh arguments for main 1.0.0: $args"
 fi
 
+# the Kirby 5 line publishes regular releases (getkirby.com appears to ignore
+# pre-releases when it lists Kirby support) that never become Latest
 args="$(run_create kirby-5 0.7.2)"
-if [[ "$args" == *"--latest=false"* ]] && [[ "$args" == *"--prerelease"* ]]; then
-	ok "a kirby-5 release never becomes Latest and stays a pre-release"
+if [[ "$args" == *"--latest=false"* ]] && [[ "$args" != *"--prerelease"* ]]; then
+	ok "a kirby-5 release is a regular release that never becomes Latest"
 else
 	no "unexpected gh arguments for kirby-5 0.7.2: $args"
+fi
+
+args="$(run_create kirby-5 0.8.0-beta.1)"
+if [[ "$args" == *"--latest=false"* ]] && [[ "$args" == *"--prerelease"* ]]; then
+	ok "a kirby-5 beta is a pre-release and never Latest"
+else
+	no "unexpected gh arguments for kirby-5 0.8.0-beta.1: $args"
 fi
 
 # a release candidate must neither look stable nor take the Latest

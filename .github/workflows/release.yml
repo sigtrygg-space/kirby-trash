@@ -7,7 +7,9 @@ name: Release
 # drift apart (Packagist skips tags that don't match the field).
 #
 # Two release lines: `main` publishes 1.x (Kirby 6), the maintenance
-# branch `kirby-5` publishes 0.x (Kirby 5).
+# branch `kirby-5` publishes 0.x (Kirby 5). Both publish regular
+# releases (the plugin directory on getkirby.com appears to ignore pre-releases
+# when it lists Kirby support); only main's become "Latest"
 
 on:
   push:
@@ -110,13 +112,14 @@ jobs:
           VERSION: ${{ steps.composer.outputs.version }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          # 0.x versions and semver pre-releases (1.1.0-rc.1) are
-          # published as pre-releases. Build metadata may contain
+          # only semver pre-releases (1.1.0-rc.1) are published as
+          # pre-releases; the 0.x line of kirby-5 is a maintained,
+          # stable line for Kirby 5. Build metadata may contain
           # hyphens too, so only the part before `+` decides
           core="${VERSION%%+*}"
           case "$core" in
-            0.* | *-*) prerelease="--prerelease" ;;
-            *)         prerelease="" ;;
+            *-*) prerelease="--prerelease" ;;
+            *)   prerelease="" ;;
           esac
 
           # only stable releases of main's line are "Latest": neither a
