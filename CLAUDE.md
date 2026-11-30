@@ -4,7 +4,7 @@
 > Vue 2, kirbyup 3, Node 22, PHP 8.2+). Kirby 6 development happens on
 > `main` (1.x); its CLAUDE.md is the current one. Fixes here go in
 > their own PR against `kirby-5`; releases from this branch are 0.x
-> pre-releases that never become Latest.
+> regular releases that never become Latest.
 
 kirby-trash is a trash can plugin for Kirby CMS 5: pages and files are
 soft-deleted via `page.delete:before` / `file.delete:before` hooks (a
@@ -99,10 +99,14 @@ English (international Kirby community).
 ## Release process (automated)
 
 Bump `version` in composer.json AND date the CHANGELOG section in one
-PR; merging to main lets `.github/workflows/release.yml` create the
-matching tag and GitHub release (notes = that CHANGELOG section,
-pre-release flag while 0.x). Packagist syncs via hook and SKIPS tags
-that don't match the version field. Never move a published tag.
+PR against `kirby-5`; merging lets `.github/workflows/release.yml`
+create the matching tag and GitHub release (notes = that CHANGELOG
+section). Releases from this branch are 0.x regular releases that
+never become Latest (getkirby.com's plugin directory appears to ignore
+pre-releases for its Kirby support list); only semver pre-releases
+(`0.8.0-beta.1`) are pre-releases. A 1.x version on this branch fails
+the release. Packagist syncs via hook and SKIPS tags that don't match
+the version field. Never move a published tag.
 
 ## Collaboration
 
