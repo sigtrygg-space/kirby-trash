@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.3 (2026-12-01)
+
+Maintenance release of the Kirby 5 line; Kirby 6 is supported by 1.x.
+No change in behaviour, options or the trash storage format.
+
+- Restoring looks up the parent page by UUID without a catch-all:
+  only page UUIDs are resolved, and only Kirby's own exceptions fall
+  back to the parent id. Restores below renamed or moved parents
+  work as before and are now covered by tests, ported from 1.0.2
+- Releases of the Kirby 5 line are regular GitHub releases instead
+  of pre-releases (never marked latest), so the plugin directory on
+  getkirby.com lists them as the Kirby 5 version
+
 ## 0.7.2 (2026-11-26)
 
 Maintenance release of the Kirby 5 line; Kirby 6 is supported by 1.x.
