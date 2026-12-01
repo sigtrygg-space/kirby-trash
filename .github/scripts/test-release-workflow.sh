@@ -237,8 +237,9 @@ else
 	no "unexpected gh arguments for main 1.0.0: $args"
 fi
 
-# the Kirby 5 line publishes regular releases (getkirby.com appears to ignore
-# pre-releases when it lists Kirby support) that never become Latest
+# the Kirby 5 line publishes regular releases that never become Latest:
+# getkirby.com's plugin directory skips pre-releases when it lists
+# Kirby support
 args="$(run_create kirby-5 0.7.2)"
 if [[ "$args" == *"--latest=false"* ]] && [[ "$args" != *"--prerelease"* ]]; then
 	ok "a kirby-5 release is a regular release that never becomes Latest"
