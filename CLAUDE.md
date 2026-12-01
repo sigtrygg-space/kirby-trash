@@ -102,10 +102,10 @@ Bump `version` in composer.json AND date the CHANGELOG section in one
 PR against `kirby-5`; merging lets `.github/workflows/release.yml`
 create the matching tag and GitHub release (notes = that CHANGELOG
 section). Releases from this branch are 0.x regular releases that
-never become Latest (getkirby.com's plugin directory appears to ignore
-pre-releases for its Kirby support list); only semver pre-releases
-(`0.8.0-beta.1`) are pre-releases. A 1.x version on this branch fails
-the release. Packagist syncs via hook and SKIPS tags that don't match
+never become Latest: getkirby.com's plugin directory skips
+pre-releases for its Kirby support list (docs/guide/plugins/publishing).
+Only semver pre-releases (`0.8.0-beta.1`) are pre-releases. A 1.x
+version on this branch fails the release. Packagist syncs via hook and SKIPS tags that don't match
 the version field. Never move a published tag.
 
 ## Collaboration
