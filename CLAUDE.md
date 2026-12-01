@@ -151,12 +151,15 @@ Bump `version` in composer.json AND date the CHANGELOG section in one
 PR; merging lets `.github/workflows/release.yml` create the matching
 tag and GitHub release (notes = that CHANGELOG section). Two lines:
 `main` releases 1.x (Kirby 6, marked latest), `kirby-5` releases 0.x
-(Kirby 5, regular release, never latest — getkirby.com's plugin
-directory appears to ignore pre-releases for its Kirby support list); semver
-pre-releases
+(Kirby 5, regular release, never latest). getkirby.com's plugin
+directory reads its Kirby support list from stable GitHub releases
+only — the newest release per major — and skips pre-releases
+(docs/guide/plugins/publishing). It listed no Kirby 5 support until
+v0.7.2 was switched from pre-release to release. Semver pre-releases
 (`1.1.0-rc.1`) are pre-releases and never latest on either line; a
-version on the wrong branch fails the release. `.github/scripts/test-release-workflow.sh` exercises
-the workflow in CI. Packagist syncs via hook and SKIPS tags that don't
+version on the wrong branch fails the release.
+`.github/scripts/test-release-workflow.sh` exercises the workflow in
+CI. Packagist syncs via hook and SKIPS tags that don't
 match the version field. Never move a published tag.
 
 Kirby 5 fixes go to `kirby-5` in their own PR (Vue 2, kirbyup 3,
