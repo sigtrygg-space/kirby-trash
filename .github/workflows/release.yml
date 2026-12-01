@@ -8,8 +8,10 @@ name: Release
 #
 # Two release lines: `main` publishes 1.x (Kirby 6), the maintenance
 # branch `kirby-5` publishes 0.x (Kirby 5). Both publish regular
-# releases (the plugin directory on getkirby.com appears to ignore pre-releases
-# when it lists Kirby support); only main's become "Latest"
+# releases: the plugin directory on getkirby.com builds its Kirby
+# support list from stable GitHub releases and skips pre-releases
+# (getkirby.com/docs/guide/plugins/publishing). Only main's releases
+# become "Latest"
 
 on:
   push:
