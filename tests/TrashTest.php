@@ -918,11 +918,9 @@ final class TrashTest extends TestCase
 
 	public function testKirbyRendersTheMenuBadge(): void
 	{
-		// Kirby 6.0.0 builds menu buttons from a fixed argument list
-		// without `badge`; the fix is in Kirby's develop-patch branch
-		if ($this->kirbyRendersMenuBadges() === false) {
-			$this->markTestSkipped('Kirby ' . App::version() . ' drops menu item badges (restored upstream for 6.0.1)');
-		}
+		// Kirby 6.0.0 built menu buttons from a fixed argument list
+		// without `badge` (fixed in 6.0.1); this pins that the badge
+		// reaches the real menu button
 
 		$this->createPage('note');
 		$this->fresh()->page('note')->delete();
@@ -1903,32 +1901,12 @@ final class TrashTest extends TestCase
 	}
 
 	/**
-	 * The badge of the trash menu entry. Kirby 6.0.0's Panel\Menu
-	 * drops the badge of menu items (restored upstream for 6.0.1), so
-	 * where Kirby renders badges it is read from the real menu entry,
-	 * otherwise straight from the area's menu closure — which Kirby
-	 * calls at the same point, after the route action.
+	 * The badge of the trash menu entry as Kirby's Panel\Menu
+	 * renders it (null when there is none)
 	 */
 	protected function menuBadge(array $area): array|null
 	{
-		if ($this->kirbyRendersMenuBadges() === true) {
-			return $this->menuEntry($area)['badge'] ?? null;
-		}
-
-		$menu = $area['menu'] instanceof Closure ? $area['menu']() : $area['menu'];
-
-		return is_array($menu) === true ? ($menu['badge'] ?? null) : null;
-	}
-
-	protected function kirbyRendersMenuBadges(): bool
-	{
-		$probe = Areas::area('probe', [
-			'label' => 'Probe',
-			'menu'  => fn () => ['badge' => ['text' => 1]],
-		]);
-		$menu = new Menu(areas: new Areas(['probe' => $probe]), config: ['probe']);
-
-		return ($menu->item('probe')?->props()['badge'] ?? null) !== null;
+		return $this->menuEntry($area)['badge'] ?? null;
 	}
 
 	protected function requireGd(): void

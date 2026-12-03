@@ -2,18 +2,13 @@
 # It exists to catch changed core signatures — 1.0.0/1.0.1 passed a
 # UUID string to Kirby 6's Uuid::for(), which only takes models, and
 # a catch-all hid the TypeError behind a silent fallback (#79, #80).
+#
+# No ignores needed since Kirby 6.0.1, which declares Page::uuid() and
+# File::uuid() as nullable. Add any future ignore narrowly (identifier,
+# path, count): unmatched ignores fail the run, which is how the
+# former uuidOf() ignore announced its own removal.
 parameters:
 	level: 5
 	paths:
 		- src
 		- index.php
-	ignoreErrors:
-		# Kirby declares `@method PageUuid uuid()` / `@method FileUuid
-		# uuid()` on Page and File, but the real ModelWithContent::uuid()
-		# returns Uuid|null (null when UUIDs are disabled), so the `?->`
-		# in uuidOf() is required. Unmatched ignores fail the run: once
-		# Kirby fixes its docblock, this entry has to go
-		-
-			identifier: nullsafe.neverNull
-			path: src/Trash.php
-			count: 1

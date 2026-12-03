@@ -82,10 +82,10 @@ English (international Kirby community).
   `Menu::item($id)` a `Ui\Button`. `menu`/`when` closures receive
   objects.
 - The area `menu` key may return an array of menu button props
-  (`badge` etc.). **Kirby 6.0.0 drops the `badge`** in
-  `Menu::item()`; fixed upstream for 6.0.1 (the frontend renders it
-  fine). Tests detect this via `kirbyRendersMenuBadges()` and skip
-  `testKirbyRendersTheMenuBadge` — not a plugin bug. The badge is
+  (`badge` etc.), which `Menu::item()` passes on since Kirby 6.0.1 —
+  6.0.0 dropped the `badge` (the README says so; `extra.kirby` stays
+  `^6.0`, everything else works there). Tests read the badge from the
+  real menu button and need 6.0.1+ (`require-dev`). The badge is
   computed on EVERY panel request — it must never throw and must stay
   cheap (dir listing; expiry stats cached, keyed on trash root mtime
   + item count, flushed by `flushIndex()`).
@@ -131,8 +131,6 @@ English (international Kirby community).
 - `getkirby/starterkit` still pulls Kirby 5 unless Kirby 6 is
   requested explicitly (`getkirby/cms:^6.0`) — check the version of
   any demo used for verification.
-- Menu badges are invisible on Kirby 6.0.0 (see above): verify them
-  on `develop-patch` or 6.0.1+.
 - Deprecations only surface with `debug` on (or `KIRBY_TESTING`);
   tests that guard against deprecated APIs collect `E_USER_DEPRECATED`
   with `debug => true` (see the role blueprint test).
