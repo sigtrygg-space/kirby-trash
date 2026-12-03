@@ -30,8 +30,8 @@ and internal links keep working.
 | 1.x | 6 | 8.3+ | `main` |
 | 0.7.x | 5 | 8.2+ | `kirby-5` (maintained for now) |
 
-The menu badge needs Kirby 6.0.1 or newer: Kirby 6.0.0 drops badges
-of Panel menu entries. Everything else works on 6.0.0.
+The menu badge needs Kirby 6.0.1 or newer (Kirby 6.0.0 drops badges of
+Panel menu entries); everything else works on 6.0.0 as well.
 
 ## Installation
 

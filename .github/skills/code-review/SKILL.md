@@ -30,10 +30,10 @@ hooks, the Panel area with backend-defined dialogs, and a CLI command.
   sources instead — `src/index.js` (the entrypoint registering
   components), `src/components/` and `src/styles.css`. CI fails when
   the committed build is stale.
-- **Missing menu badge on Kirby 6.0.0:** Kirby 6.0.0 drops the
-  `badge` of Panel menu entries (fixed upstream for 6.0.1). The
-  skipped `testKirbyRendersTheMenuBadge` and the `menuBadge()` test
-  helper account for it; do not flag the skip.
+- **`extra.kirby.compatible: ^6.0` with `require-dev` `^6.0.1`:**
+  deliberate. Kirby 6.0.0 drops menu badges (fixed in 6.0.1), which
+  the README notes; everything else supports 6.0.0. The tests read the
+  badge from the real menu and therefore need 6.0.1.
 - **Dialog texts without `Escape::html`:** Kirby 6 escapes plain
   strings where it renders them; escaping them in PHP too would show
   `&amp;` in the Panel. Plain strings in dialog `text` are correct.
