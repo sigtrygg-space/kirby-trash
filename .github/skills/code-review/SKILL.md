@@ -57,6 +57,12 @@ hooks, the Panel area with backend-defined dialogs, and a CLI command.
   catch hid a Kirby 6 signature change (`Uuid::for()` with a string)
   behind a silent fallback in 1.0.0/1.0.1. Flag new Throwable catches
   outside filesystem access and the badge path.
+- **`restore` must never lead to an earlier permanent deletion.** The
+  automatic cleanup deletes without a permission check, so whatever
+  sets an earlier deadline for an item needs `delete`. `postpone()` enforces
+  it for logged-in users by comparing the effective deadlines
+  (`expiresAt()`) before and after; calls without a user (CLI, own PHP
+  code) are trusted, because `can()` is always false there.
 - **Corrupt `meta.json` must degrade, never crash.** Meta fields are
   user-editable files on disk: every new read of a meta value needs
   type guards like `metaTime()`'s `is_string()` check, and per-entry

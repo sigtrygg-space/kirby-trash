@@ -56,6 +56,12 @@ English (international Kirby community).
   paths that way, with a green suite. Guard meta values by type
   first instead. Existing Throwable catches wrap filesystem access
   and the never-throw badge path only.
+- **`restore` must never lead to an earlier permanent deletion.** The
+  automatic cleanup deletes without a permission check, so whatever
+  sets an earlier deadline for an item needs `delete`. `postpone()` enforces
+  it for logged-in users by comparing the effective deadlines
+  (`expiresAt()`) before and after; calls without a user (CLI, own PHP
+  code) are trusted, because `can()` is always false there.
 - Kirby core code style in PHP: tabs, aligned arrays, Kirby's
   `key:`/`data:`/`fallback:` exception convention.
 
