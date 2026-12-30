@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.3 (2026-12-30)
+
+- Security: shortening the retention of an item now requires the
+  `delete` permission. A role with `restore` but without `delete` could
+  set "Keep until" to tomorrow, so that the automatic cleanup deleted
+  the item permanently within two days, or limit an indefinitely kept
+  item to a date. Sites are affected if a role has `restore: true` and
+  `delete: false`. Keeping items longer or indefinitely still only
+  needs `restore`
+- The postpone dialog offers users without `delete` no date before the
+  current expiry day, and they cannot switch off "Keep indefinitely"
+- `Trash::postpone()` without a date never shortens the retention: an
+  item that is already kept longer, or indefinitely, stays untouched
+
 ## 1.0.2 (2026-11-28)
 
 - Restoring follows the parent page by its UUID again: a page whose
