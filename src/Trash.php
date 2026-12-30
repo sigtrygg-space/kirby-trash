@@ -657,6 +657,13 @@ class Trash
 	 * cycle from now. Deliberately implemented via a `keepUntil` meta
 	 * field instead of re-stamping `deletedAt`, so the "Deleted"
 	 * column keeps telling the truth.
+	 *
+	 * An earlier deadline lets the automatic cleanup delete the item
+	 * sooner, so a logged-in user needs the permission to delete to
+	 * set one. The check lives here and not in the dialog, to
+	 * cover every caller and to compare with the very metadata that
+	 * gets overwritten. Without a user (CLI, own PHP code) the call
+	 * is trusted, like delete() and restore().
 	 */
 	public function postpone(string $id, string|bool|null $until = null): void
 	{
@@ -677,15 +684,73 @@ class Trash
 			throw $this->notFound();
 		}
 
+		$current = $this->expiresAt($meta, $days);
+		$cycle   = time() + $days * 86400;
+
+		// "one more cycle" never takes time away from an item that
+		// is already kept longer (null = indefinitely)
+		if (
+			$until !== true &&
+			is_string($until) === false &&
+			($current === null || $current >= $cycle)
+		) {
+			return;
+		}
+
 		$meta['keepUntil'] = match (true) {
 			$until === true    => true,
 			is_string($until)  => date('c', $this->futureTime($until)),
-			default            => date('c', time() + $days * 86400),
+			default            => date('c', $cycle),
 		};
+
+		if (
+			$this->shortens($current, $this->expiresAt($meta, $days)) === true &&
+			$this->kirby->user() !== null &&
+			$this->can('delete') === false
+		) {
+			throw new PermissionException(
+				key: 'sigtrygg-space.kirby-trash.shorten',
+				fallback: 'You are not allowed to shorten the retention: this requires the permission to delete permanently'
+			);
+		}
 
 		Data::write($file, $meta, 'json');
 
 		$this->flushIndex();
+	}
+
+	/**
+	 * Whether a new deadline ends the retention earlier than the
+	 * current one; null stands for "indefinitely". Both have to be
+	 * effective deadlines (see expiresAt()): a stored date that
+	 * cannot be read back falls back to the regular retention. The
+	 * same calendar day is no shortening, as a date chosen in the
+	 * dialog counts until the end of that day.
+	 */
+	protected function shortens(int|null $current, int|null $new): bool
+	{
+		if ($new === null) {
+			return false;
+		}
+
+		return $current === null || date('Y-m-d', $new) < date('Y-m-d', $current);
+	}
+
+	/**
+	 * Earliest date the current user may choose in the postpone
+	 * dialog: tomorrow, or the current deadline for users who are
+	 * not allowed to delete. Only mirrors what postpone() enforces.
+	 */
+	public function earliestDate(array $meta): string
+	{
+		$earliest = strtotime('tomorrow');
+		$days     = $this->retentionDays();
+
+		if ($days !== null && $this->can('delete') === false) {
+			$earliest = max($earliest, $this->expiresAt($meta, $days) ?? 0);
+		}
+
+		return date('Y-m-d', $earliest);
 	}
 
 	/**
