@@ -10,6 +10,7 @@ use Kirby\Data\Data;
 use Kirby\Exception\DuplicateException;
 use Kirby\Exception\InvalidArgumentException;
 use Kirby\Exception\NotFoundException;
+use Kirby\Exception\PermissionException;
 use Kirby\Filesystem\Dir;
 use Kirby\Filesystem\F;
 use Kirby\Http\Response;
@@ -459,6 +460,171 @@ final class TrashTest extends TestCase
 		$meta = Data::read($this->trash()->root() . '/' . $item['trashId'] . '/meta.json', 'json');
 		$this->assertTrue($meta['keepUntil']);
 		$this->assertTrue($dialogs['trash.postpone']['load']($item['trashId'])['props']['value']['forever']);
+	}
+
+	public function testShorteningNeedsTheDeletePermission(): void
+	{
+		$id = $this->trashedNote();
+
+		// the item expires in 30 days; "tomorrow" would hand it to the
+		// automatic cleanup, i.e. delete it permanently
+		$this->actAs('restorer');
+		$this->assertPostponeRefused($id, date('Y-m-d', strtotime('tomorrow')));
+
+		// a later date only extends the deadline
+		$later = date('Y-m-d', time() + 45 * 86400);
+		$this->trash()->postpone($id, $later);
+		$this->assertSame(strtotime($later . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+
+		// from now on the stored keepUntil is the deadline to compare
+		// with, no longer the regular retention
+		$this->assertPostponeRefused($id, date('Y-m-d', time() + 44 * 86400));
+
+		// with the permission to delete, shortening stays possible
+		$this->actAs('deleter');
+		$tomorrow = date('Y-m-d', strtotime('tomorrow'));
+		$this->trash()->postpone($id, $tomorrow);
+		$this->assertSame(strtotime($tomorrow . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+	}
+
+	public function testLimitingAnIndefinitelyKeptItemNeedsTheDeletePermission(): void
+	{
+		$id = $this->trashedNote();
+
+		// protecting an item is no shortening
+		$this->actAs('restorer');
+		$this->trash()->postpone($id, true);
+		$this->assertTrue($this->readMeta($id)['keepUntil']);
+
+		// any date is shorter than "indefinitely", however far away
+		$this->assertPostponeRefused($id, date('Y-m-d', time() + 3650 * 86400));
+		$this->trash()->postpone($id, true);
+		$this->assertTrue($this->readMeta($id)['keepUntil']);
+
+		$this->actAs('deleter');
+		$until = date('Y-m-d', time() + 10 * 86400);
+		$this->trash()->postpone($id, $until);
+		$this->assertSame(strtotime($until . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+	}
+
+	public function testPostponeToTheSameDayIsNoShortening(): void
+	{
+		$id = $this->trashedNote();
+		$this->actAs('restorer');
+
+		$sameDay = date('Y-m-d', strtotime($this->readMeta($id)['deletedAt']) + 30 * 86400);
+		$this->trash()->postpone($id, $sameDay);
+		$this->assertSame(strtotime($sameDay . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+
+		// saving the dialog again without touching the date
+		$this->trash()->postpone($id, $sameDay);
+		$this->assertSame(strtotime($sameDay . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+
+		// days are compared, not times: an earlier hour of that day
+		// (only possible from PHP) passes, the day before does not
+		$this->trash()->postpone($id, $sameDay . ' 12:00:00');
+		$this->assertSame(strtotime($sameDay . ' 12:00:00'), strtotime($this->readMeta($id)['keepUntil']));
+		$this->assertPostponeRefused($id, date('Y-m-d', strtotime($sameDay . ' -1 day')));
+	}
+
+	public function testPostponeWithoutADateNeverShortens(): void
+	{
+		$id = $this->trashedNote();
+
+		// not even with full permissions: "one more cycle" is no
+		// request to shorten anything
+		$this->trash()->postpone($id, date('Y-m-d', time() + 90 * 86400));
+		$before = $this->rawMeta($id);
+		$this->trash()->postpone($id);
+		$this->assertSame($before, $this->rawMeta($id));
+
+		$this->trash()->postpone($id, true);
+		$this->trash()->postpone($id);
+		$this->assertTrue($this->readMeta($id)['keepUntil']);
+
+		// … and it is still allowed without the permission to delete
+		$this->actAs('restorer');
+		$this->trash()->postpone($id);
+		$this->assertTrue($this->readMeta($id)['keepUntil']);
+	}
+
+	public function testUnreadableFarFutureDatesCannotShorten(): void
+	{
+		$id = $this->trashedNote();
+		$this->trash()->postpone($id, date('Y-m-d', time() + 90 * 86400));
+
+		// a year with five digits cannot be parsed back from the
+		// meta.json: the item would fall back to the regular retention,
+		// which is earlier than the deadline it has now
+		$this->actAs('restorer');
+		// ("+9999 year" even fits the ten characters the dialog keeps)
+		$this->assertPostponeRefused($id, '+9999 year');
+		$this->assertPostponeRefused($id, '+90000 year');
+	}
+
+	public function testPostponeWithoutAUserIsTrusted(): void
+	{
+		$id = $this->trashedNote();
+
+		// CLI commands and own PHP code have no logged-in user; like
+		// delete() and restore(), the method itself trusts them
+		// (a new app: fresh() left its clone as the current instance)
+		$this->kirby = $this->app();
+		$this->kirby->impersonate(null);
+		$this->assertNull(App::instance()->user());
+		$this->assertFalse($this->trash()->can('delete'));
+
+		$until = date('Y-m-d', strtotime('tomorrow'));
+		$this->trash()->postpone($id, $until);
+		$this->assertSame(strtotime($until . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
+	}
+
+	public function testPostponeDialogEnforcesTheDeletePermission(): void
+	{
+		$id       = $this->trashedNote();
+		$tomorrow = date('Y-m-d', strtotime('tomorrow'));
+		$deadline = date('Y-m-d', strtotime($this->readMeta($id)['deletedAt']) + 30 * 86400);
+
+		// a crafted request that ignores the date field's minimum
+		$this->actAs('restorer', ['until' => $tomorrow . ' 00:00:00', 'forever' => 'false']);
+		$dialog = $this->postponeDialog();
+		$before = $this->rawMeta($id);
+
+		try {
+			$dialog['submit']($id);
+			$this->fail('shortening must be refused');
+		} catch (PermissionException $e) {
+			$this->assertSame('error.sigtrygg-space.kirby-trash.shorten', $e->getKey());
+			$this->assertStringContainsString('shorten', $e->getMessage());
+		}
+
+		$this->assertSame($before, $this->rawMeta($id));
+
+		// the dialog does not offer it in the first place
+		$fields = $dialog['load']($id)['props']['fields'];
+		$this->assertSame($deadline, $fields['until']['min']);
+		$this->assertFalse($fields['forever']['disabled']);
+
+		// close to the deadline the minimum stays tomorrow …
+		$this->backdateItem('note', 30);
+		$props = $dialog['load']($id)['props'];
+		$this->assertSame($tomorrow, $props['fields']['until']['min']);
+		$this->assertGreaterThanOrEqual($tomorrow, $props['value']['until']);
+
+		// … and "indefinitely" cannot be switched off
+		$this->trash()->postpone($id, true);
+		$props = $dialog['load']($id)['props'];
+		$this->assertTrue($props['value']['forever']);
+		$this->assertTrue($props['fields']['forever']['disabled']);
+
+		// with the permission to delete everything stays available
+		$this->actAs('deleter', ['until' => $tomorrow, 'forever' => 'false']);
+		$dialog = $this->postponeDialog();
+		$fields = $dialog['load']($id)['props']['fields'];
+		$this->assertSame($tomorrow, $fields['until']['min']);
+		$this->assertFalse($fields['forever']['disabled']);
+		$dialog['submit']($id);
+		$this->assertSame(strtotime($tomorrow . ' 23:59:59'), strtotime($this->readMeta($id)['keepUntil']));
 	}
 
 	public function testKeepIndefinitelyProtectsFromCleanupAndEmpty(): void
@@ -1872,5 +2038,70 @@ final class TrashTest extends TestCase
 		$file = $this->trash()->root() . '/' . $trashId . '/meta.json';
 		Data::write($file, [...Data::read($file, 'json'), ...$fields], 'json');
 		$this->trash()->flushIndex();
+	}
+
+	/**
+	 * Trashes a fresh page "note" and returns its trash id
+	 */
+	protected function trashedNote(): string
+	{
+		$this->createPage('note');
+		$this->fresh()->page('note')->delete();
+
+		return $this->trash()->items()[0]['trashId'];
+	}
+
+	/**
+	 * New app instance with a logged-in non-admin: a "restorer" may
+	 * access and restore, a "deleter" may delete as well
+	 */
+	protected function actAs(string $role, array $query = []): void
+	{
+		F::write($this->tmp . '/site/blueprints/users/' . $role . '.yml', implode("\n", [
+			'title: ' . ucfirst($role),
+			'permissions:',
+			'  sigtrygg-space.kirby-trash:',
+			'    access: true',
+			'    restore: true',
+			'    delete: ' . ($role === 'deleter' ? 'true' : 'false'),
+		]));
+
+		$this->kirby = $this->app([], [
+			'users'   => [['email' => $role . '@example.com', 'role' => $role]],
+			'request' => ['query' => $query],
+		]);
+		$this->kirby->impersonate($role . '@example.com');
+		$this->assertSame($role === 'deleter', $this->trash()->can('delete'));
+	}
+
+	protected function postponeDialog(): array
+	{
+		$area = (App::plugin('sigtrygg-space/kirby-trash')->extends()['areas']['trash'])($this->kirby);
+
+		return $area['dialogs']['trash.postpone'];
+	}
+
+	protected function assertPostponeRefused(string $id, string $until): void
+	{
+		$before = $this->rawMeta($id);
+
+		try {
+			$this->trash()->postpone($id, $until);
+		} catch (PermissionException) {
+			$this->assertSame($before, $this->rawMeta($id));
+			return;
+		}
+
+		$this->fail('postponing to ' . $until . ' must be refused');
+	}
+
+	protected function rawMeta(string $trashId): string
+	{
+		return F::read($this->trash()->root() . '/' . $trashId . '/meta.json');
+	}
+
+	protected function readMeta(string $trashId): array
+	{
+		return json_decode($this->rawMeta($trashId), true);
 	}
 }

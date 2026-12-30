@@ -65,7 +65,7 @@ lists. Clicking an item opens its details dialog. Items that are about to
 expire are highlighted, and the badge switches to the warning color —
 a last chance to restore before the automatic cleanup removes them.
 Not sure yet? Every item can be kept longer via its options menu
-(requires the `restore` permission): until a date of your choice —
+(requires the `restore` permission): until a later date of your choice —
 prefilled with one more retention cycle — or indefinitely, which
 protects it from the automatic cleanup and from "Empty trash" (it can
 still be restored, or removed via its own delete action). Each item
@@ -184,8 +184,17 @@ permissions:
 ```
 
 - `access` — see the trash area and its contents
-- `restore` — restore items
-- `delete` — delete items permanently / empty the trash
+- `restore` — restore items and keep them longer: until a later date or
+  indefinitely
+- `delete` — delete items permanently, empty the trash and shorten the
+  retention of an item
+
+Shortening needs `delete` in addition to `restore`, because the automatic
+cleanup then removes the item permanently at an earlier point. It covers
+every date before the item's current expiry day, and any date for an item
+that is kept indefinitely. The rule applies to logged-in users; PHP code
+that calls the plugin without a user (e.g. CLI commands) is not
+restricted.
 
 ## Known limitations
 

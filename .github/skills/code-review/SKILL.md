@@ -40,6 +40,12 @@ hooks, the Panel area with backend-defined dialogs, and a CLI command.
   path) must be side-effect-free, cheap, and must never throw. Watch
   for new code that mutates state or does per-request filesystem work
   there.
+- **`restore` must never lead to an earlier permanent deletion.** The
+  automatic cleanup deletes without a permission check, so whatever
+  sets an earlier deadline for an item needs `delete`. `postpone()` enforces
+  it for logged-in users by comparing the effective deadlines
+  (`expiresAt()`) before and after; calls without a user (CLI, own PHP
+  code) are trusted, because `can()` is always false there.
 - **Corrupt `meta.json` must degrade, never crash.** Meta fields are
   user-editable files on disk: every new read of a meta value needs
   type guards like `metaTime()`'s `is_string()` check, and per-entry

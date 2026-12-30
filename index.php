@@ -235,8 +235,15 @@ App::plugin('sigtrygg-space/kirby-trash', [
 								);
 							}
 
-							$days = $trash->retentionDays();
-							$meta = $trash->item($id);
+							$days     = $trash->retentionDays();
+							$meta     = $trash->item($id);
+							$forever  = ($meta['keepUntil'] ?? null) === true;
+							$earliest = $trash->earliestDate($meta);
+
+							// shortening the retention requires the
+							// permission to delete; postpone() enforces
+							// it, the dialog just doesn't offer it
+							$canShorten = $trash->can('delete');
 
 							return [
 								'component' => 'k-form-dialog',
@@ -245,15 +252,23 @@ App::plugin('sigtrygg-space/kirby-trash', [
 										'forever' => [
 											'type'  => 'toggle',
 											'label' => I18n::translate('sigtrygg-space.kirby-trash.postpone.forever'),
+											// a disabled toggle still submits its value
+											'disabled' => $forever === true && $canShorten === false,
 											// only the automatic cleanup spares the
 											// item; delete and empty-trash still work
-											'help'  => I18n::translate('sigtrygg-space.kirby-trash.postpone.forever.help'),
+											'help'  => I18n::translate(
+												'sigtrygg-space.kirby-trash.postpone.forever.' .
+												($forever === true && $canShorten === false ? 'locked' : 'help')
+											),
 										],
 										'until' => [
 											'type'     => 'date',
 											'time'     => false,
 											'label'    => I18n::translate('sigtrygg-space.kirby-trash.postpone.until'),
-											'min'      => date('Y-m-d', time() + 86400),
+											'min'      => $earliest,
+											'help'     => $canShorten === false
+												? I18n::translate('sigtrygg-space.kirby-trash.postpone.until.help')
+												: null,
 											'required' => true,
 											// hidden while "keep indefinitely" is on
 											'when'     => ['forever' => false],
@@ -261,7 +276,8 @@ App::plugin('sigtrygg-space/kirby-trash', [
 									],
 									// the entry points say "Keep longer" (the
 									// main intent), but the dialog can also
-									// shorten or switch to indefinite — the
+									// shorten (with the permission to delete)
+									// or switch to indefinite — the
 									// submit stays accurate with Kirby's
 									// standard "Save"
 									'submitButton' => [
@@ -269,13 +285,15 @@ App::plugin('sigtrygg-space/kirby-trash', [
 										'text' => I18n::translate('save'),
 									],
 									'value' => [
-										'forever' => ($meta['keepUntil'] ?? null) === true,
+										'forever' => $forever,
 										// prefill: the current keepUntil date, or one
 										// retention cycle from now — submitting the
-										// default equals the classic postpone
-										'until'   => is_string($meta['keepUntil'] ?? null)
+										// default equals the classic postpone. Never
+										// below the minimum, which would make the
+										// untouched dialog invalid
+										'until'   => max($earliest, is_string($meta['keepUntil'] ?? null)
 											? date('Y-m-d', strtotime($meta['keepUntil']) ?: time() + $days * 86400)
-											: date('Y-m-d', time() + $days * 86400),
+											: date('Y-m-d', time() + $days * 86400)),
 									],
 								],
 							];

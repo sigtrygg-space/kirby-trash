@@ -8,8 +8,10 @@
     "sigtrygg-space.kirby-trash.details": "Details",
     "sigtrygg-space.kirby-trash.postpone": "Länger aufbewahren",
     "sigtrygg-space.kirby-trash.postpone.until": "Aufbewahren bis",
+    "sigtrygg-space.kirby-trash.postpone.until.help": "Ein früheres Datum erfordert das Recht zum endgültigen Löschen.",
     "sigtrygg-space.kirby-trash.postpone.forever": "Dauerhaft aufbewahren",
     "sigtrygg-space.kirby-trash.postpone.forever.help": "Schützt den Eintrag vor der automatischen Bereinigung und vor „Papierkorb leeren“. Wiederherstellen bleibt möglich; entfernt wird er nur über sein eigenes Löschen.",
+    "sigtrygg-space.kirby-trash.postpone.forever.locked": "Dieser Eintrag wird dauerhaft aufbewahrt. Ihn auf ein Datum zu begrenzen erfordert das Recht zum endgültigen Löschen.",
     "sigtrygg-space.kirby-trash.notification.postponed": "Löschung aufgeschoben",
     "sigtrygg-space.kirby-trash.notification.kept": "Wird dauerhaft aufbewahrt",
     "sigtrygg-space.kirby-trash.cleaned.one": "1 abgelaufener Eintrag wurde soeben von der automatischen Bereinigung entfernt.",
@@ -50,6 +52,7 @@
     "error.sigtrygg-space.kirby-trash.missingParent": "Die ursprüngliche Elternseite \"{parent}\" existiert nicht mehr",
     "error.sigtrygg-space.kirby-trash.exists": "Das Wiederherstellungsziel existiert bereits",
     "error.sigtrygg-space.kirby-trash.permission": "Dazu hast du keine Berechtigung",
+    "error.sigtrygg-space.kirby-trash.shorten": "Du darfst die Aufbewahrung nicht verkürzen: Dafür brauchst du das Recht zum endgültigen Löschen",
     "error.sigtrygg-space.kirby-trash.pastDate": "Das früheste mögliche Datum ist morgen",
     "error.sigtrygg-space.kirby-trash.disabled": "Der Papierkorb ist deaktiviert"
 }
